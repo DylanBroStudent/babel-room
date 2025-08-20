@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Babel Room</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@19.1.1",
+    "react-dom/client": "https://esm.sh/react-dom@19.1.1/client"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-slate-900 text-slate-200">
+    <div id="root"></div>
+    <script type="module">
+// --- IMPORTS ---
+import React, { useState, useCallback, useEffect } from 'react';
+import ReactDOM from 'react-dom/client';
+
+// --- TYPES (from types.ts) ---
+const GameState = {
+  SELECT_LANGUAGES: 'SELECT_LANGUAGES',
+  PLAYING: 'PLAYING',
+  LEVEL_UP: 'LEVEL_UP',
+  GAME_OVER: 'GAME_OVER',
+};
+
+// --- CONSTANTS (from constants.ts) ---
+const ALL_LANGUAGES = ['English', 'Russian', 'Chinese', 'Korean', 'Arabic', 'Spanish', 'French', 'German', 'Japanese', 'Hindi'];
+
+const WORD_DATA = {
+    English: [
+        'apple', 'house', 'book', 'car', 'water', 'sun', 'tree', 'cat', 'dog', 'man', 'woman', // Level 1
+        'run', 'eat', 'drink', 'see', 'go', 'big', 'small', 'red', 'blue', 'friend', 'sky', 'moon', // Level 2
+        'happy', 'sad', 'work', 'play', 'love', 'hate', 'computer', 'phone', 'music', 'time', 'city', 'country' // Level 3
+    ],
+    Russian: [
+        'яблоко', 'дом', 'книга', 'машина', 'вода', 'солнце', 'дерево', 'кошка', 'собака', 'мужчина', 'женщина',
+        'бежать', 'есть', 'пить', 'видеть', 'идти', 'большой', 'маленький', 'красный', 'синий', 'друг', 'небо', 'луна',
+        'счастливый', 'грустный', 'работать', 'играть', 'любить', 'ненавидеть', 'компьютер', 'телефон', 'музыка', 'время', 'город', 'страна'
+    ],
+    Chinese: [
+        '苹果', '房子', '书', '车', '水', '太阳', '树', '猫', '狗', '男人', '女人',
+        '跑', '吃', '喝', '看', '走', '大', '小', '红色', '蓝色', '朋友', '天空', '月亮',
+        '快乐', '伤心', '工作', '玩', '爱', '恨', '电脑', '电话', '音乐', '时间', '城市', '国家'
+    ],
+    Korean: [
+        '사과', '집', '책', '차', '물', '태양', '나무', '고양이', '개', '남자', '여자',
+        '달리다', '먹다', '마시다', '보다', '가다', '큰', '작은', '빨간색', '파란색', '친구', '하늘', '달',
+        '행복한', '슬픈', '일하다', '놀다', '사랑하다', '미워하다', '컴퓨터', '전화', '음악', '시간', '도시', '나라'
+    ],
+    Arabic: [
+        'تفاحة', 'منزل', 'كتاب', 'سيارة', 'ماء', 'شمس', 'شجرة', 'قطة', 'كلب', 'رجل', 'امرأة',
+        'يجري', 'يأكل', 'يشرب', 'يرى', 'يذهب', 'كبير', 'صغير', 'أحمر', 'أزرق', 'صديق', 'سماء', 'قمر',
+        'سعيد', 'حزين', 'يعمل', 'يلعب', 'يحب', 'يكره', 'كمبيوتر', 'هاتف', 'موسيقى', 'وقت', 'مدينة', 'دولة'
+    ],
+    Spanish: [
+        'manzana', 'casa', 'libro', 'coche', 'agua', 'sol', 'árbol', 'gato', 'perro', 'hombre', 'mujer',
+        'correr', 'comer', 'beber', 'ver', 'ir', 'grande', 'pequeño', 'rojo', 'azul', 'amigo', 'cielo', 'luna',
+        'feliz', 'triste', 'trabajar', 'jugar', 'amar', 'odiar', 'computadora', 'teléfono', 'música', 'tiempo', 'ciudad', 'país'
+    ],
+    French: [
+        'pomme', 'maison', 'livre', 'voiture', 'eau', 'soleil', 'arbre', 'chat', 'chien', 'homme', 'femme',
+        'courir', 'manger', 'boire', 'voir', 'aller', 'grand', 'petit', 'rouge', 'bleu', 'ami', 'ciel', 'lune',
+        'heureux', 'triste', 'travailler', 'jouer', 'aimer', 'détester', 'ordinateur', 'téléphone', 'musique', 'temps', 'ville', 'pays'
+    ],
+    German: [
+        'Apfel', 'Haus', 'Buch', 'Auto', 'Wasser', 'Sonne', 'Baum', 'Katze', 'Hund', 'Mann', 'Frau',
+        'laufen', 'essen', 'trinken', 'sehen', 'gehen', 'groß', 'klein', 'rot', 'blau', 'Freund', 'Himmel', 'Mond',
+        'glücklich', 'traurig', 'arbeiten', 'spielen', 'lieben', 'hassen', 'Computer', 'Telefon', 'Musik', 'Zeit', 'Stadt', 'Land'
+    ],
+    Japanese: [
+        'リンゴ', '家', '本', '車', '水', '太陽', '木', '猫', '犬', '男', '女',
+        '走る', '食べる', '飲む', '見る', '行く', '大きい', '小さい', '赤い', '青い', '友達', '空', '月',
+        '幸せ', '悲しい', '働く', '遊ぶ', '愛する', '嫌う', 'コンピューター', '電話', '音楽', '時間', '都市', '国'
+    ],
+    Hindi: [
+        'सेब', 'घर', 'किताब', 'गाड़ी', 'पानी', 'सूरज', 'पेड़', 'बिल्ली', 'कुत्ता', 'आदमी', 'औरत',
+        'दौड़ना', 'खाना', 'पीना', 'देखना', 'जाना', 'बड़ा', 'छोटा', 'लाल', 'नीला', 'दोस्त', 'आकाश', 'चाँद',
+        'खुश', 'दुखी', 'काम', 'खेलना', 'प्यार', 'नफरत', 'कंप्यूटर', 'फोन', 'संगीत', 'समय', 'शहर', 'देश'
+    ]
+};
+
+const CUMULATIVE_WORD_COUNTS = {
+    1: 11,
+    2: 23,
+    3: 35,
+};
+
+// --- ICONS (from components/icons) ---
+const CheckIcon = ({ className }) => (
+  React.createElement('svg', {
+    xmlns: "http://www.w3.org/2000/svg",
+    fill: "none",
+    viewBox: "0 0 24 24",
+    strokeWidth: 2.5,
+    stroke: "currentColor",
+    className: className
+  }, React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", d: "M4.5 12.75l6 6 9-13.5" }))
+);
+
+const XIcon = ({ className }) => (
+  React.createElement('svg', {
+    xmlns: "http://www.w3.org/2000/svg",
+    fill: "none",
+    viewBox: "0 0 24 24",
+    strokeWidth: 2.5,
+    stroke: "currentColor",
+    className: className
+  }, React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", d: "M6 18L18 6M6 6l12 12" }))
+);
+
+// --- COMPONENTS (from components folder) ---
+
+const ScoreTracker = ({ level, scoreHistory, sourceLanguage, targetLanguage }) => {
+  const score = scoreHistory.filter(Boolean).length;
+  const total = scoreHistory.length;
+
+  return (
+    React.createElement('div', { className: "flex justify-between items-center mb-6 px-2" },
+      React.createElement('div', null,
+        React.createElement('h2', { className: "text-2xl font-bold text-slate-200" }, `Level ${level}`),
+        React.createElement('p', { className: "text-slate-400" }, `${sourceLanguage} to ${targetLanguage}`)
+      ),
+      React.createElement('div', { className: "flex flex-col items-end" },
+        React.createElement('p', { className: "font-mono text-lg" }, `${score} / ${total}`),
+        React.createElement('div', { className: "flex space-x-1 mt-1" },
+          Array.from({ length: 10 }).map((_, index) => {
+            const result = scoreHistory[index];
+            let bgColor = 'bg-slate-700';
+            if (result === true) bgColor = 'bg-lime-500';
+            if (result === false) bgColor = 'bg-red-500';
+            return React.createElement('div', {
+              key: index,
+              className: `w-4 h-4 rounded-full ${bgColor} transition-colors`
+            });
+          })
+        )
+      )
+    )
+  );
+};
+
+const GameBoard = ({ question, isCorrect, hasAnswered, onSelectAnswer, onNext }) => {
+
+  const getButtonClass = (option) => {
+    const baseClass = "relative w-full text-center p-4 rounded-lg border-2 text-xl font-mono transition-all duration-200 disabled:cursor-not-allowed flex items-center justify-center";
+
+    if (!hasAnswered) {
+      return `${baseClass} bg-slate-700 border-slate-600 hover:bg-slate-600 hover:border-orange-500`;
+    }
+
+    if (option === question.correctAnswer) {
+      return `${baseClass} bg-green-500/20 border-green-500 text-white`;
+    }
+    
+    return `${baseClass} bg-slate-800 border-slate-700 text-slate-500`;
+  };
+
+  return (
+    React.createElement('div', { className: "flex-grow flex flex-col items-center justify-center text-center" },
+      React.createElement('div', { className: "mb-10 p-6 bg-slate-900/50 rounded-xl w-full max-w-md" },
+        React.createElement('p', { className: "text-slate-400 text-sm mb-2" }, "Translate this word:"),
+        React.createElement('p', { className: "text-5xl font-bold text-orange-300" }, question.sourceWord)
+      ),
+      React.createElement('div', { className: "grid grid-cols-2 md:grid-cols-3 gap-4 w-full max-w-2xl mb-8" },
+        question.options.map((option, index) => (
+          React.createElement('button', {
+            key: index,
+            onClick: () => onSelectAnswer(option),
+            disabled: hasAnswered,
+            className: getButtonClass(option)
+          }, 
+            option,
+            hasAnswered && option === question.correctAnswer && React.createElement(CheckIcon, { className: "absolute right-3 w-6 h-6 text-green-400" })
+          )
+        ))
+      ),
+      hasAnswered 
+        ? React.createElement('div', { className: "h-20 flex flex-col items-center justify-center" },
+            React.createElement('div', { className: `flex items-center mb-4 text-2xl font-bold ${isCorrect ? 'text-lime-400' : 'text-red-400'}` },
+                isCorrect ? React.createElement(CheckIcon, { className: "w-8 h-8 mr-2" }) : React.createElement(XIcon, { className: "w-8 h-8 mr-2" }),
+                isCorrect ? 'Correct!' : 'Incorrect'
+            ),
+            React.createElement('button', {
+              onClick: onNext,
+              className: "px-8 py-2 bg-slate-600 hover:bg-slate-500 text-white font-bold rounded-lg transition-colors"
+            }, "Next Word")
+          )
+        : React.createElement('div', { className: "h-20" })
+    )
+  );
+};
+
+// Helper function to shuffle an array
+const shuffleArray = (array) => {
+  return [...array].sort(() => Math.random() - 0.5);
+};
+
+const GameScreen = ({
+  level,
+  sourceLanguage,
+  targetLanguage,
+  scoreHistory,
+  onAnswer,
+  onQuit,
+}) => {
+  const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [hasAnswered, setHasAnswered] = useState(false);
+  const [isCorrect, setIsCorrect] = useState(null);
+
+  const generateQuestion = useCallback(() => {
+    // Determine the max index for the current level's word pool
+    const maxIndex = CUMULATIVE_WORD_COUNTS[level];
+    
+    // Create an array of all possible indices up to the current level
+    const indexPool = Array.from({ length: maxIndex }, (_, i) => i);
+    
+    // Pick a random index for the correct answer from the pool
+    const correctIndex = shuffleArray(indexPool)[0];
+
+    const sourceWord = WORD_DATA[sourceLanguage][correctIndex];
+    const correctAnswer = WORD_DATA[targetLanguage][correctIndex];
+
+    if (!sourceWord || !correctAnswer) {
+      // This case should be rare, but good for safety
+      setTimeout(generateQuestion, 0);
+      return;
+    }
+
+    // Get distractor indices from the same pool
+    const distractorIndices = shuffleArray(indexPool.filter(i => i !== correctIndex)).slice(0, 5);
+    
+    // Get distractor words using the target language and distractor indices
+    const distractors = distractorIndices.map(i => WORD_DATA[targetLanguage][i]);
+    
+    const options = shuffleArray([...distractors, correctAnswer]);
+    
+    setCurrentQuestion({ sourceWord, options, correctAnswer });
+    setHasAnswered(false);
+    setIsCorrect(null);
+  }, [level, sourceLanguage, targetLanguage]);
+
+  useEffect(() => {
+    generateQuestion();
+  }, [level, sourceLanguage, targetLanguage, generateQuestion]);
+
+  const handleSelectAnswer = (selectedOption) => {
+    if (hasAnswered) return;
+
+    const correct = selectedOption === currentQuestion?.correctAnswer;
+    setIsCorrect(correct);
+    setHasAnswered(true);
+    onAnswer(correct);
+  };
+  
+  const handleNext = () => {
+    generateQuestion();
+  };
+
+  if (!currentQuestion) {
+    return React.createElement('div', { className: "flex items-center justify-center h-full" }, "Loading...");
+  }
+
+  return (
+    React.createElement('div', { className: "relative flex flex-col h-full p-4 sm:p-8" },
+      React.createElement('button', {
+        onClick: onQuit,
+        'aria-label': "Quit Game",
+        className: "absolute bottom-4 left-4 px-4 py-1 bg-slate-700 hover:bg-slate-600 text-slate-300 font-semibold rounded-lg transition-colors text-sm z-10"
+      }, "Quit"),
+      React.createElement(ScoreTracker, { 
+        level: level, 
+        scoreHistory: scoreHistory, 
+        sourceLanguage: sourceLanguage,
+        targetLanguage: targetLanguage
+      }),
+      React.createElement(GameBoard, {
+        question: currentQuestion,
+        isCorrect: isCorrect,
+        hasAnswered: hasAnswered,
+        onSelectAnswer: handleSelectAnswer,
+        onNext: handleNext
+      })
+    )
+  );
+};
+
+const LanguageSelector = ({ onStartGame }) => {
+  const [selectedLanguages, setSelectedLanguages] = useState(new Set());
+
+  const toggleLanguage = (lang) => {
+    setSelectedLanguages(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(lang)) {
+        newSet.delete(lang);
+      } else {
+        newSet.add(lang);
+      }
+      return newSet;
+    });
+  };
+
+  const handleStart = () => {
+    onStartGame(Array.from(selectedLanguages));
+  };
+
+  const canStart = ALL_LANGUAGES.length - selectedLanguages.size >= 2;
+
+  return (
+    React.createElement('div', { className: "flex flex-col items-center justify-center h-full p-8 text-center" },
+      React.createElement('h2', { className: "text-3xl font-bold mb-2" }, "Welcome"),
+      React.createElement('p', { className: "text-slate-400 mb-8 max-w-md" },
+        "To begin, please select all the languages you know. The game will then choose two languages you haven't selected for you to translate between."
+      ),
+      React.createElement('div', { className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-8" },
+        ALL_LANGUAGES.map(lang => (
+          React.createElement('button', {
+            key: lang,
+            onClick: () => toggleLanguage(lang),
+            className: `px-4 py-8 rounded-lg text-lg font-semibold border-2 transition-all duration-200 
+              ${selectedLanguages.has(lang) 
+                ? 'bg-orange-500 border-orange-400 text-white shadow-lg shadow-orange-500/20' 
+                : 'bg-slate-700 border-slate-600 hover:bg-slate-600 hover:border-slate-500'}`
+          }, lang)
+        ))
+      ),
+      React.createElement('button', {
+        onClick: handleStart,
+        disabled: !canStart,
+        className: "px-10 py-4 bg-lime-500 text-slate-900 font-bold text-xl rounded-lg transition-colors disabled:bg-slate-600 disabled:text-slate-400 disabled:cursor-not-allowed hover:bg-lime-600"
+      }, canStart ? "Start Game" : "Select fewer languages")
+    )
+  );
+};
+
+// --- MAIN APP COMPONENT (from App.tsx) ---
+const App = () => {
+  const [gameState, setGameState] = useState(GameState.SELECT_LANGUAGES);
+  const [knownLanguages, setKnownLanguages] = useState([]);
+  const [sourceLanguage, setSourceLanguage] = useState(null);
+  const [targetLanguage, setTargetLanguage] = useState(null);
+  const [level, setLevel] = useState(1);
+  const [scoreHistory, setScoreHistory] = useState([]);
+
+  const handleStartGame = useCallback((selectedLanguages) => {
+    setKnownLanguages(selectedLanguages);
+    const unknownLanguages = ALL_LANGUAGES.filter(lang => !selectedLanguages.includes(lang));
+    
+    if (unknownLanguages.length < 2) {
+      alert("Please select fewer languages you know, so we can pick two you don't!");
+      return;
+    }
+
+    const shuffled = unknownLanguages.sort(() => 0.5 - Math.random());
+    setSourceLanguage(shuffled[0]);
+    setTargetLanguage(shuffled[1]);
+    setLevel(1);
+    setScoreHistory([]);
+    setGameState(GameState.PLAYING);
+  }, []);
+
+  const handleAnswer = useCallback((isCorrect) => {
+    setScoreHistory(prev => [...prev, isCorrect].slice(-10));
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setGameState(GameState.SELECT_LANGUAGES);
+    setKnownLanguages([]);
+    setSourceLanguage(null);
+    setTargetLanguage(null);
+    setLevel(1);
+    setScoreHistory([]);
+  }, []);
+
+  useEffect(() => {
+    if (scoreHistory.length === 10) {
+      const correctAnswers = scoreHistory.filter(Boolean).length;
+      if (correctAnswers >= 7) {
+        if (level < 3) {
+          setGameState(GameState.LEVEL_UP);
+        } else {
+          setGameState(GameState.GAME_OVER);
+        }
+      }
+    }
+  }, [scoreHistory, level]);
+
+  const handleNextLevel = () => {
+    setLevel(prev => prev + 1);
+    setScoreHistory([]);
+    setGameState(GameState.PLAYING);
+  };
+
+  const renderContent = () => {
+    switch (gameState) {
+      case GameState.SELECT_LANGUAGES:
+        return React.createElement(LanguageSelector, { onStartGame: handleStartGame });
+      
+      case GameState.PLAYING:
+        if (sourceLanguage && targetLanguage) {
+          return React.createElement(GameScreen, {
+              level: level,
+              sourceLanguage: sourceLanguage,
+              targetLanguage: targetLanguage,
+              scoreHistory: scoreHistory,
+              onAnswer: handleAnswer,
+              onQuit: handleReset
+            });
+        }
+        return null;
+
+      case GameState.LEVEL_UP:
+        return (
+          React.createElement('div', { className: "flex flex-col items-center justify-center h-full text-center p-8" },
+            React.createElement('h2', { className: "text-4xl font-bold text-orange-400 mb-4" }, "Level Up!"),
+            React.createElement('p', { className: "text-xl mb-8" }, `You've mastered Level ${level}. Prepare for the next challenge.`),
+            React.createElement('button', {
+              onClick: handleNextLevel,
+              className: "px-8 py-3 bg-orange-500 hover:bg-orange-600 text-slate-900 font-bold rounded-lg transition-colors"
+            }, `Start Level ${level + 1}`)
+          )
+        );
+
+      case GameState.GAME_OVER:
+        return (
+          React.createElement('div', { className: "flex flex-col items-center justify-center h-full text-center p-8" },
+            React.createElement('h2', { className: "text-4xl font-bold text-lime-400 mb-4" }, "Congratulations!"),
+            React.createElement('p', { className: "text-xl mb-8" }, "You have completed all the levels. You have successfully navigated the Babel Room."),
+            React.createElement('button', {
+              onClick: handleReset,
+              className: "px-8 py-3 bg-lime-500 hover:bg-lime-600 text-slate-900 font-bold rounded-lg transition-colors"
+            }, "Play Again")
+          )
+        );
+      
+      default:
+        return null;
+    }
+  };
+
+  return (
+    React.createElement('div', { className: "min-h-screen flex flex-col items-center justify-center p-4" },
+      React.createElement('header', { className: "w-full max-w-4xl text-center mb-8" },
+        React.createElement('h1', { className: "text-5xl font-thin tracking-widest uppercase" },
+          "The ", React.createElement('span', { className: "font-bold text-orange-400" }, "Babel"), " Room"
+        )
+      ),
+      React.createElement('main', { className: "w-full max-w-4xl h-[600px] bg-slate-800/50 rounded-xl shadow-2xl shadow-orange-500/10 backdrop-blur-sm border border-slate-700" },
+        renderContent()
+      ),
+      React.createElement('footer', { className: "mt-8 text-slate-500 text-sm" },
+          'Inspired by the "Chinese Room" thought experiment. Vibe-coded by Dylan B.'
+      )
+    )
+  );
+};
+
+// --- RENDERER (from index.tsx) ---
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error("Could not find root element to mount to");
+}
+
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+  React.createElement(React.StrictMode, null, React.createElement(App))
+);
+    </script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
