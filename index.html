@@ -60,14 +60,14 @@ const WORD_DATA = {
         '행복한', '슬픈', '일하다', '놀다', '사랑하다', '미워하다', '컴퓨터', '전화', '음악', '시간', '도시', '나라'
     ],
     Arabic: [
-        'تفاحة', 'منزل', 'كتاب', 'سيارة', 'ماء', 'شمس', 'شجرة', 'قطة', 'كلب', 'رجل', 'امرأة',
+        'تفاحة', 'منزل', 'книга', 'سيارة', 'ماء', 'شمس', 'شجرة', 'قطة', 'كلب', 'رجل', 'امرأة',
         'يجري', 'يأكل', 'يشرب', 'يرى', 'يذهب', 'كبير', 'صغير', 'أحمر', 'أزرق', 'صديق', 'سماء', 'قمر',
         'سعيد', 'حزين', 'يعمل', 'يلعب', 'يحب', 'يكره', 'كمبيوتر', 'هاتف', 'موسيقى', 'وقت', 'مدينة', 'دولة'
     ],
     Spanish: [
         'manzana', 'casa', 'libro', 'coche', 'agua', 'sol', 'árbol', 'gato', 'perro', 'hombre', 'mujer',
         'correr', 'comer', 'beber', 'ver', 'ir', 'grande', 'pequeño', 'rojo', 'azul', 'amigo', 'cielo', 'luna',
-        'feliz', 'triste', 'trabajar', 'jugar', 'amar', 'odiar', 'computadora', 'teléfono', 'música', 'tiempo', 'ciudad', 'país'
+        'feliz', 'triste', 'trabajar', 'jugar', 'amar', 'odiar', 'computadora', 'teléfono', 'مúsica', 'tiempo', 'ciudad', 'país'
     ],
     French: [
         'pomme', 'maison', 'livre', 'voiture', 'eau', 'soleil', 'arbre', 'chat', 'chien', 'homme', 'femme',
@@ -154,7 +154,7 @@ const ScoreTracker = ({ level, scoreHistory, sourceLanguage, targetLanguage }) =
 const GameBoard = ({ question, isCorrect, hasAnswered, onSelectAnswer, onNext }) => {
 
   const getButtonClass = (option) => {
-    const baseClass = "relative w-full text-center p-4 rounded-lg border-2 text-xl font-mono transition-all duration-200 disabled:cursor-not-allowed flex items-center justify-center";
+    const baseClass = "relative w-full text-center p-4 rounded-lg border-2 text-lg font-mono transition-all duration-200 disabled:cursor-not-allowed flex items-center justify-center";
 
     if (!hasAnswered) {
       return `${baseClass} bg-slate-700 border-slate-600 hover:bg-slate-600 hover:border-orange-500`;
@@ -167,13 +167,37 @@ const GameBoard = ({ question, isCorrect, hasAnswered, onSelectAnswer, onNext })
     return `${baseClass} bg-slate-800 border-slate-700 text-slate-500`;
   };
 
+  const getGridLayoutClass = (numOptions) => {
+    switch (numOptions) {
+      case 2:
+        return 'grid-cols-2';
+      case 3:
+        return 'grid-cols-3';
+      case 4:
+        return 'grid-cols-2'; // 2x2 grid
+      case 5:
+        return 'grid-cols-3'; // Row of 3, row of 2
+      case 6:
+        return 'grid-cols-3'; // 3x2 grid
+      case 7:
+        return 'grid-cols-3';
+      case 8:
+        return 'grid-cols-2 md:grid-cols-4'; // 2x4 on mobile, 4x2 on desktop
+      case 9:
+        return 'grid-cols-3'; // 3x3 grid
+      default:
+        return 'grid-cols-2 md:grid-cols-3'; // Fallback
+    }
+  };
+  const gridLayoutClass = getGridLayoutClass(question.options.length);
+
   return (
     React.createElement('div', { className: "flex-grow flex flex-col items-center justify-center text-center" },
       React.createElement('div', { className: "mb-10 p-6 bg-slate-900/50 rounded-xl w-full max-w-md" },
         React.createElement('p', { className: "text-slate-400 text-sm mb-2" }, "Translate this word:"),
         React.createElement('p', { className: "text-5xl font-bold text-orange-300" }, question.sourceWord)
       ),
-      React.createElement('div', { className: "grid grid-cols-2 md:grid-cols-3 gap-4 w-full max-w-2xl mb-8" },
+      React.createElement('div', { className: `grid ${gridLayoutClass} gap-4 w-full max-w-2xl mb-8` },
         question.options.map((option, index) => (
           React.createElement('button', {
             key: index,
@@ -214,34 +238,27 @@ const GameScreen = ({
   scoreHistory,
   onAnswer,
   onQuit,
+  numOptions
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [hasAnswered, setHasAnswered] = useState(false);
   const [isCorrect, setIsCorrect] = useState(null);
 
   const generateQuestion = useCallback(() => {
-    // Determine the max index for the current level's word pool
     const maxIndex = CUMULATIVE_WORD_COUNTS[level];
-    
-    // Create an array of all possible indices up to the current level
     const indexPool = Array.from({ length: maxIndex }, (_, i) => i);
-    
-    // Pick a random index for the correct answer from the pool
     const correctIndex = shuffleArray(indexPool)[0];
 
     const sourceWord = WORD_DATA[sourceLanguage][correctIndex];
     const correctAnswer = WORD_DATA[targetLanguage][correctIndex];
 
     if (!sourceWord || !correctAnswer) {
-      // This case should be rare, but good for safety
       setTimeout(generateQuestion, 0);
       return;
     }
 
-    // Get distractor indices from the same pool
-    const distractorIndices = shuffleArray(indexPool.filter(i => i !== correctIndex)).slice(0, 5);
-    
-    // Get distractor words using the target language and distractor indices
+    const numDistractors = numOptions - 1;
+    const distractorIndices = shuffleArray(indexPool.filter(i => i !== correctIndex)).slice(0, numDistractors);
     const distractors = distractorIndices.map(i => WORD_DATA[targetLanguage][i]);
     
     const options = shuffleArray([...distractors, correctAnswer]);
@@ -249,7 +266,7 @@ const GameScreen = ({
     setCurrentQuestion({ sourceWord, options, correctAnswer });
     setHasAnswered(false);
     setIsCorrect(null);
-  }, [level, sourceLanguage, targetLanguage]);
+  }, [level, sourceLanguage, targetLanguage, numOptions]);
 
   useEffect(() => {
     generateQuestion();
@@ -298,6 +315,7 @@ const GameScreen = ({
 
 const LanguageSelector = ({ onStartGame }) => {
   const [selectedLanguages, setSelectedLanguages] = useState(new Set());
+  const [numOptions, setNumOptions] = useState(4);
 
   const toggleLanguage = (lang) => {
     setSelectedLanguages(prev => {
@@ -312,28 +330,43 @@ const LanguageSelector = ({ onStartGame }) => {
   };
 
   const handleStart = () => {
-    onStartGame(Array.from(selectedLanguages));
+    onStartGame(Array.from(selectedLanguages), numOptions);
   };
 
   const canStart = ALL_LANGUAGES.length - selectedLanguages.size >= 2;
 
   return (
-    React.createElement('div', { className: "flex flex-col items-center justify-center h-full p-8 text-center" },
+    React.createElement('div', { className: "flex flex-col items-center justify-center h-full p-4 sm:p-8 text-center" },
       React.createElement('h2', { className: "text-3xl font-bold mb-2" }, "Welcome"),
-      React.createElement('p', { className: "text-slate-400 mb-8 max-w-md" },
-        "To begin, please select all the languages you know. The game will then choose two languages you haven't selected for you to translate between."
+      React.createElement('p', { className: "text-slate-400 mb-6 max-w-md" },
+        "To begin, select all languages you know. The game will choose two you haven't selected."
       ),
-      React.createElement('div', { className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-8" },
+      React.createElement('div', { className: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6" },
         ALL_LANGUAGES.map(lang => (
           React.createElement('button', {
             key: lang,
             onClick: () => toggleLanguage(lang),
-            className: `px-4 py-8 rounded-lg text-lg font-semibold border-2 transition-all duration-200 
+            className: `px-4 py-6 text-base rounded-lg font-semibold border-2 transition-all duration-200 
               ${selectedLanguages.has(lang) 
                 ? 'bg-orange-500 border-orange-400 text-white shadow-lg shadow-orange-500/20' 
                 : 'bg-slate-700 border-slate-600 hover:bg-slate-600 hover:border-slate-500'}`
           }, lang)
         ))
+      ),
+      React.createElement('div', { className: "w-full max-w-xs mb-6" },
+        React.createElement('label', { htmlFor: "numOptions", className: "block text-slate-400 mb-2" }, 
+            `Number of Choices: `,
+            React.createElement('span', { className: "font-bold text-orange-400 text-lg" }, numOptions)
+        ),
+        React.createElement('input', {
+            type: "range",
+            id: "numOptions",
+            min: "2",
+            max: "9",
+            value: numOptions,
+            onChange: (e) => setNumOptions(Number(e.target.value)),
+            className: "w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
+        })
       ),
       React.createElement('button', {
         onClick: handleStart,
@@ -352,9 +385,12 @@ const App = () => {
   const [targetLanguage, setTargetLanguage] = useState(null);
   const [level, setLevel] = useState(1);
   const [scoreHistory, setScoreHistory] = useState([]);
+  const [numOptions, setNumOptions] = useState(6);
 
-  const handleStartGame = useCallback((selectedLanguages) => {
+  const handleStartGame = useCallback((selectedLanguages, optionsCount) => {
     setKnownLanguages(selectedLanguages);
+    setNumOptions(optionsCount);
+
     const unknownLanguages = ALL_LANGUAGES.filter(lang => !selectedLanguages.includes(lang));
     
     if (unknownLanguages.length < 2) {
@@ -415,7 +451,8 @@ const App = () => {
               targetLanguage: targetLanguage,
               scoreHistory: scoreHistory,
               onAnswer: handleAnswer,
-              onQuit: handleReset
+              onQuit: handleReset,
+              numOptions: numOptions
             });
         }
         return null;
