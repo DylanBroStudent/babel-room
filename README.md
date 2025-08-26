@@ -60,4 +60,4 @@ Getting started is as easy as it gets:
 ## Credits
 
 Inspired by John Searle's *Chinese Room* thought experiment.  
-Vibe-coded by **Dylan B.**
+Vibe-coded by **Dylan B.** with Gemini 2.5 Pro
