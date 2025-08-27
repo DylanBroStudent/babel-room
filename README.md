@@ -17,12 +17,12 @@ Can you find the meaning without knowing the meaning?
 
 The gameplay is simple but challenging:
 
-1. **Select Languages** – Start by telling the game which of the available languages you already know.  
-2. **Game Setup** – The game will automatically select two languages you *don’t* know. One will be your source language, and the other your target.  
-3. **Translate** – You’ll be shown a word in the source language.  
-4. **Guess** – Choose what you believe is the correct translation from six options in the target language.  
-5. **Level Up** – The game tracks your last 10 answers. Once you get 7 or more correct, you’ll advance to the next level with a larger and more complex pool of words.  
-6. **Win** – Complete all three levels to prove you can master *The Babel Room*!  
+1. **Select Languages** – Start by telling the game which of the available languages you already know.
+3. **Game Setup** – The game will automatically select two languages you *don’t* know. One will be your source language, and the other your target.  
+4. **Translate** – You’ll be shown a word in the source language.  
+5. **Guess** – Choose what you believe is the correct translation from 2 - 9 options in the target language.  
+6. **Level Up** – The game tracks your last 10 answers. Once you get 7 or more correct, you’ll advance to the next level with a larger and more complex pool of words.  
+7. **Win** – Complete all three levels to prove you can master *The Babel Room*!  
 
 ---
 
